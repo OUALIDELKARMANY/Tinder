@@ -37,7 +37,14 @@ class DiscoveryViewModel(
     fun loadProfiles() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = profileRepository.getProfiles(page = 1, pageSize = 30)
+            val prefs = profileRepository.getPreferences().getOrNull()
+            val result = profileRepository.getProfiles(
+                page = 1,
+                pageSize = 30,
+                minAge = prefs?.minAge,
+                maxAge = prefs?.maxAge,
+                country = prefs?.country
+            )
             result.fold(
                 onSuccess = { response ->
                     _uiState.update {

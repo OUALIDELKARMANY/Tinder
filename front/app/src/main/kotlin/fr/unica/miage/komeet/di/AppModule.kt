@@ -14,6 +14,8 @@ import fr.unica.miage.komeet.ui.favorites.FavoritesViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import fr.unica.miage.komeet.ui.preferences.PreferencesViewModel
+import fr.unica.miage.komeet.ui.profile.ProfileDetailViewModel
 
 val appModule = module {
     // Session locale & Token DataStore
@@ -34,4 +36,6 @@ val appModule = module {
     viewModel { RegisterViewModel(get()) }
     viewModel { DiscoveryViewModel(get(), get()) }
     viewModel { FavoritesViewModel(get()) }
+    viewModel { ProfileDetailViewModel(get()) }
+    viewModel { PreferencesViewModel(get()) }
 }
