@@ -1,6 +1,17 @@
 package fr.unica.miage.komeet.ui.discovery
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -151,16 +162,20 @@ fun DiscoveryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        // Carte de profil Tinder
-                        // TODO Étudiants (Jalon 2) : Ajouter le geste de drag/swipe sur la carte
-                        // avec Modifier.pointerInput { detectDragGestures { ... } } et rotation
-                        ProfileCard(
-                            profile = uiState.currentProfile!!,
-                            onCardClick = { onNavigateToDetail(uiState.currentProfile!!.id) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
+                        // Carte de profil avec geste de swipe
+                        val profile = uiState.currentProfile!!
+                        // key : chaque nouveau profil repart avec une carte centrée
+                        key(profile.id) {
+                            SwipeableProfileCard(
+                                profile = profile,
+                                onLike = viewModel::likeCurrentProfile,
+                                onPass = viewModel::passCurrentProfile,
+                                onCardClick = { onNavigateToDetail(profile.id) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
@@ -233,6 +248,94 @@ fun DiscoveryScreen(
             }
         }
     }
+}
+
+@Composable
+fun SwipeableProfileCard(
+    profile: ProfileDto,
+    onLike: () -> Unit,
+    onPass: () -> Unit,
+    onCardClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val scope = rememberCoroutineScope()
+    val currentOnLike by rememberUpdatedState(onLike)
+    val currentOnPass by rememberUpdatedState(onPass)
+    val threshold = 300f // distance en pixels pour valider le swipe
+
+    Box(
+        modifier = modifier
+            // pointerInput est placé avant graphicsLayer pour un glissement fluide
+            .pointerInput(profile.id) {
+                detectDragGestures(
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        scope.launch { offset.snapTo(offset.value + dragAmount) }
+                    },
+                    onDragEnd = {
+                        scope.launch {
+                            val x = offset.value.x
+                            when {
+                                x > threshold -> {
+                                    offset.animateTo(Offset(size.width * 1.5f, offset.value.y))
+                                    currentOnLike()
+                                }
+                                x < -threshold -> {
+                                    offset.animateTo(Offset(-size.width * 1.5f, offset.value.y))
+                                    currentOnPass()
+                                }
+                                else -> offset.animateTo(Offset.Zero) // retour au centre
+                            }
+                        }
+                    },
+                    onDragCancel = { scope.launch { offset.animateTo(Offset.Zero) } }
+                )
+            }
+            .graphicsLayer {
+                translationX = offset.value.x
+                translationY = offset.value.y
+                rotationZ = offset.value.x / 40f
+            }
+    ) {
+        ProfileCard(
+            profile = profile,
+            onCardClick = onCardClick,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Indicateurs : plus on glisse, plus ils sont visibles
+        SwipeLabel(
+            text = "LIKE",
+            color = LikeGreen,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(24.dp)
+                .graphicsLayer { alpha = (offset.value.x / threshold).coerceIn(0f, 1f) }
+        )
+        SwipeLabel(
+            text = "NOPE",
+            color = PassRed,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(24.dp)
+                .graphicsLayer { alpha = (-offset.value.x / threshold).coerceIn(0f, 1f) }
+        )
+    }
+}
+
+@Composable
+private fun SwipeLabel(text: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = 40.sp,
+        fontWeight = FontWeight.ExtraBold,
+        modifier = modifier
+            .border(4.dp, color, RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    )
 }
 
 @Composable
