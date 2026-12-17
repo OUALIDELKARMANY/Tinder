@@ -10,6 +10,7 @@ import fr.unica.miage.komeet.data.repository.ProfileRepositoryImpl
 import fr.unica.miage.komeet.ui.auth.LoginViewModel
 import fr.unica.miage.komeet.ui.auth.RegisterViewModel
 import fr.unica.miage.komeet.ui.discovery.DiscoveryViewModel
+import fr.unica.miage.komeet.ui.favorites.FavoritesViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -32,4 +33,5 @@ val appModule = module {
     viewModel { LoginViewModel(get()) }
     viewModel { RegisterViewModel(get()) }
     viewModel { DiscoveryViewModel(get(), get()) }
+    viewModel { FavoritesViewModel(get()) }
 }
